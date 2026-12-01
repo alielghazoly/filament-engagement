@@ -1,0 +1,65 @@
+"Values describing an event: an object of up to 20 texts, numbers, booleans or nulls."
+scalar AnalyticsProperties @scalar(class: "Uniparticle\\FilamentEngagement\\GraphQL\\AnalyticsProperties")
+
+"""
+One thing the user did. Every field is optional here so that one incomplete event is rejected alone,
+instead of failing the whole batch. See the event collection guide for what each event requires.
+"""
+input AnalyticsEventInput {
+    "Required. A UUID generated once when the event happens, and reused on every retry."
+    event_id: String
+    "Required. An event name from the catalog."
+    name: String
+    "Required. ISO 8601 with a time zone."
+    occurred_at: String
+    "Optional. Must equal the signed-in user."
+    user_id: ID
+    "Overrides the batch value."
+    platform: String
+    "Overrides the batch value."
+    app_version: String
+    screen_name: String
+    session_id: ID
+    content_type: String
+    content_id: ID
+    campaign_id: ID
+    properties: AnalyticsProperties
+}
+
+type AnalyticsFieldError {
+    field_name: String!
+    messages: [String!]!
+}
+
+type RejectedAnalyticsEvent {
+    "Position in the events sent, starting at 0."
+    index: Int!
+    event_id: String
+    errors: [AnalyticsFieldError!]!
+}
+
+type TrackEventsResponse {
+    "200 received; 413, 422, 429 or 503 nothing was stored."
+    status_code: Int!
+    message: String!
+    "Newly stored events."
+    accepted: Int!
+    "Events already stored under the same event_id."
+    duplicates: Int!
+    "Events that will never be accepted as sent."
+    rejected: [RejectedAnalyticsEvent!]!
+    "With status 429: seconds to wait."
+    retry_after: Int
+}
+
+extend type Mutation {
+    "Collects app events, from signed-in users (with their token) and from guests (without one)."
+    trackEvents(
+        "ios or android"
+        platform: String
+        app_version: String
+        "1 to 100 events"
+        events: [AnalyticsEventInput!]!
+    ): TrackEventsResponse!
+    @field(resolver: "Uniparticle\\FilamentEngagement\\GraphQL\\TrackEvents@__invoke")
+}

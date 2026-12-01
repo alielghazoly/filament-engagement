@@ -1,0 +1,44 @@
+{
+    "name": "uniparticle/filament-engagement",
+    "description": "Event analytics for Laravel and Filament 3: app event collection through a GraphQL mutation, reports, segments, targeted push campaigns and an AI assistant.",
+    "keywords": [
+        "laravel",
+        "filament",
+        "analytics",
+        "events",
+        "lighthouse",
+        "graphql",
+        "push-notifications",
+        "segments"
+    ],
+    "homepage": "https://github.com/alielghazoly/filament-engagement",
+    "type": "library",
+    "license": "MIT",
+    "support": {
+        "issues": "https://github.com/alielghazoly/filament-engagement/issues",
+        "source": "https://github.com/alielghazoly/filament-engagement"
+    },
+    "require": {
+        "php": "^8.1",
+        "ext-json": "*",
+        "illuminate/support": "^10.0",
+        "filament/filament": "^3.2",
+        "nuwave/lighthouse": "^5.0"
+    },
+    "suggest": {
+        "anthropic-ai/sdk": "^1.14, needed for the Ask AI page when it uses Claude (not for Gemini)"
+    },
+    "autoload": {
+        "psr-4": {
+            "Uniparticle\\FilamentEngagement\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Uniparticle\\FilamentEngagement\\EngagementServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}
