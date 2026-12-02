@@ -63,3 +63,49 @@ extend type Mutation {
     ): TrackEventsResponse!
     @field(resolver: "Uniparticle\\FilamentEngagement\\GraphQL\\TrackEvents@__invoke")
 }
+
+"One event the apps may send with trackEvents."
+type AnalyticsEventDefinition {
+    "The value of the name field."
+    name: String!
+    "Area of the app, for example banners."
+    section: String!
+    "What the user did: impression, click, open ..."
+    action: String!
+    "True when the event may carry content_type and content_id."
+    takes_content: Boolean!
+    "The content_type values accepted. Empty with any_content_type: any value."
+    content_types: [String!]!
+    any_content_type: Boolean!
+    "True when content_id is required."
+    content_id_required: Boolean!
+    "Other fields that must be sent, for example screen_name."
+    required_fields: [String!]!
+}
+
+type AnalyticsLimits {
+    max_batch: Int!
+    max_payload_kb: Int!
+    "Older events are rejected."
+    max_age_days: Int!
+    max_future_minutes: Int!
+    max_properties: Int!
+}
+
+"Everything the apps need to know before sending events."
+type AnalyticsLookups {
+    platforms: [String!]!
+    sections: [String!]!
+    actions: [String!]!
+    content_types: [String!]!
+    events: [AnalyticsEventDefinition!]!
+    limits: AnalyticsLimits!
+    "False: only signed-in users may send events."
+    allow_guests: Boolean!
+}
+
+extend type Query {
+    "The event names, actions, areas, content types and limits accepted by trackEvents. Needs no sign-in."
+    analyticsLookups: AnalyticsLookups!
+    @field(resolver: "Uniparticle\\FilamentEngagement\\GraphQL\\AnalyticsLookupsQuery@__invoke")
+}

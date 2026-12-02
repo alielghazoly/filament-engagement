@@ -231,3 +231,29 @@ records, never from these events.
 
 None. Only the events the apps send are stored. (The package can also record `content_opened` and a log of every
 API call; that is switched off in this application, `ENGAGEMENT_TRACK_USAGE=false`.)
+
+## Lookups: what the apps may send
+
+The query `analyticsLookups` returns the values `trackEvents` accepts, read from the server's event catalog, so the
+apps never need a hard coded copy. It needs no sign-in.
+
+```graphql
+{
+  analyticsLookups {
+    platforms sections actions content_types allow_guests
+    limits { max_batch max_payload_kb max_age_days max_future_minutes max_properties }
+    events { name section action takes_content content_types any_content_type content_id_required required_fields }
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `events` | every event name with its `section` and `action` |
+| `takes_content` | the event may carry `content_type` and `content_id` |
+| `content_types` | the accepted `content_type` values (empty with `any_content_type: true` means any value) |
+| `content_id_required` | `content_id` must be sent |
+| `required_fields` | other fields that must be sent, for example `screen_name` |
+| `limits` | batch size, payload size, how old an event may be |
+
+Apps should read it at start and cache it (for example a day). An event name not in the list will be rejected.

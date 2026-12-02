@@ -92,10 +92,14 @@ class EngagementServiceProvider extends ServiceProvider
         Event::listen(BuildSchemaString::class, function (BuildSchemaString $event): string {
             $schema = (string) file_get_contents(__DIR__ . '/../graphql/events.graphql');
 
-            // a schema that has no Mutation type yet cannot be extended: define it instead
-            return preg_match('/^\s*type\s+Mutation\b/m', $event->userSchema)
-                ? $schema
-                : (string) preg_replace('/^extend type Mutation\b/m', 'type Mutation', $schema);
+            // a schema that has no Mutation or Query type yet cannot extend it: define it instead
+            foreach (['Mutation', 'Query'] as $type) {
+                if (! preg_match("/^\\s*type\\s+{$type}\\b/m", $event->userSchema)) {
+                    $schema = (string) preg_replace("/^extend type {$type}\\b/m", "type {$type}", $schema);
+                }
+            }
+
+            return $schema;
         });
     }
 
