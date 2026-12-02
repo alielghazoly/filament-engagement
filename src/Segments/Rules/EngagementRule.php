@@ -3,12 +3,15 @@
 namespace Uniparticle\FilamentEngagement\Segments\Rules;
 
 use Filament\Forms\Components\Select;
+use Filament\Forms\Get;
 use Filament\Forms\Components\TextInput;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Uniparticle\FilamentEngagement\Contracts\SegmentRule;
+use Uniparticle\FilamentEngagement\Audiences\Audiences;
 use Uniparticle\FilamentEngagement\Models\AppEvent;
+use Uniparticle\FilamentEngagement\Models\Campaign;
 use Uniparticle\FilamentEngagement\Segments\Window;
 
 /** Users who saw, tapped, opened ... something in the apps. */
@@ -38,9 +41,12 @@ class EngagementRule implements SegmentRule
         return [
             Select::make('action')->options($options($this->actions()))->required(),
             Select::make('section')->label('Area of the app')->options($options($this->sections())),
-            TextInput::make('content_type')->label('Content type')->placeholder('offer_banner, news, popup …'),
-            TextInput::make('content_id')->label('Content ID'),
-            TextInput::make('campaign_id')->label('Campaign ID'),
+            ...$this->contentFields(),
+            Select::make('campaign_id')
+                ->label('Campaign')
+                ->helperText('Only users who reacted to this push campaign.')
+                ->searchable()
+                ->options(fn (): array => Campaign::query()->latest('id')->limit(100)->pluck('name', 'code')->all()),
             TextInput::make('min_times')->label('At least … times')->numeric()->minValue(1),
             ...Window::fields(),
         ];
@@ -70,6 +76,40 @@ class EngagementRule implements SegmentRule
         Window::apply($query, 'occurred_at', $settings);
 
         return $query->groupBy('user_id')->havingRaw('count(*) >= ?', [(int) ($settings['min_times'] ?? 1)]);
+    }
+
+    /**
+     * Content type and item are lists to choose from when `audiences` is configured, plain inputs otherwise.
+     *
+     * @return array<int, \Filament\Forms\Components\Component>
+     */
+    private function contentFields(): array
+    {
+        $audiences = app(Audiences::class);
+        $types = array_map(fn (array $d) => $d['label'], $audiences->all());
+
+        if ($types === []) {
+            return [
+                TextInput::make('content_type')->label('Content type')->placeholder('offer_banner, news, popup …'),
+                TextInput::make('content_id')->label('Content ID'),
+            ];
+        }
+
+        return [
+            Select::make('content_type')
+                ->label('Content type')
+                ->options($types)
+                ->live()
+                ->afterStateUpdated(fn ($set) => $set('content_id', null)),
+            Select::make('content_id')
+                ->label('Item')
+                ->helperText('Leave empty for any item of this type.')
+                ->searchable()
+                ->visible(fn (Get $get): bool => filled($get('content_type')))
+                ->options(fn (Get $get): array => $audiences->items((string) $get('content_type')))
+                ->getSearchResultsUsing(fn (string $search, Get $get): array => $audiences->items((string) $get('content_type'), $search))
+                ->getOptionLabelUsing(fn ($value, Get $get): ?string => $audiences->itemLabel((string) $get('content_type'), (string) $value)),
+        ];
     }
 
     /** @return array<int, string> */

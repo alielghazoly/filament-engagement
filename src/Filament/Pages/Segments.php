@@ -15,6 +15,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 use Uniparticle\FilamentEngagement\Models\Segment;
 use Uniparticle\FilamentEngagement\Push\CampaignException;
@@ -84,7 +85,15 @@ class Segments extends EngagementPage implements HasTable
                     ->modalDescription(fn (Segment $record): string => $this->audienceSummary($record))
                     ->modalSubmitActionLabel('Send push')
                     ->form(fn (): array => [
-                        TextInput::make('code')->label('Campaign ID')->required()->maxLength(64)->regex(CampaignService::CODE),
+                        TextInput::make('code')
+                            ->label('Campaign ID')
+                            ->helperText('Created automatically.')
+                            ->default(fn (): string => 'cmp-' . now()->format('ymd-His') . '-' . Str::lower(Str::random(4)))
+                            ->disabled()
+                            ->dehydrated()
+                            ->required()
+                            ->maxLength(64)
+                            ->regex(CampaignService::CODE),
                         TextInput::make('name')->label('Campaign name')->required()->maxLength(100),
                         Group::make($this->campaigns()->channel()?->fields() ?? [])->statePath('message'),
                     ])
