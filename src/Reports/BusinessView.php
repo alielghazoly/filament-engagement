@@ -121,4 +121,29 @@ class BusinessView
 
         return is_numeric($data) && (float) $data != 0.0;
     }
+
+    /**
+     * The explanation for a label, from the report's `explanations()`. For a figure called "sent" inside "gate.timeline"
+     * it tries "gate.timeline.sent", then "gate.sent", then "sent", so one entry can cover a card and its chart chip.
+     *
+     * @param array<string, string> $hints
+     */
+    public static function hint(array $hints, string $path, string|int $key): ?string
+    {
+        if ($hints === []) {
+            return null;
+        }
+
+        $segments = $path === '' ? [] : explode('.', $path);
+
+        for ($length = count($segments); $length >= 0; $length--) {
+            $name = implode('.', [...array_slice($segments, 0, $length), $key]);
+
+            if (isset($hints[$name]) && $hints[$name] !== '') {
+                return $hints[$name];
+            }
+        }
+
+        return null;
+    }
 }

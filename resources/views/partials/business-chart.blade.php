@@ -1,5 +1,7 @@
 @php
     use Uniparticle\FilamentEngagement\Reports\BusinessView as V;
+    $hints = $hints ?? [];
+    $path = $path ?? '';
     $series = V::series_all($rows);
     $names = [];
     foreach ($series as $c) { $names[$c] = V::label($c); }
@@ -30,12 +32,13 @@
     <div class="eng-card-head">
         <div class="eng-segment" role="group" aria-label="Figure to chart">
             @foreach ($names as $column => $label)
-                <button type="button" x-on:click="metric = '{{ $column }}'; i = null" :aria-pressed="metric === '{{ $column }}'">{{ $label }}</button>
+                <button type="button" x-on:click="metric = '{{ $column }}'; i = null" :aria-pressed="metric === '{{ $column }}'"
+                        @if ($tip = V::hint($hints, $path, $column)) data-tip="{{ $tip }}" @endif>{{ $label }}</button>
             @endforeach
         </div>
         <div class="eng-legend">
-            <span><span class="eng-key" style="background: var(--s1)"></span>This period</span>
-            <template x-if="earlier.length"><span><span class="eng-key" style="background: var(--ink-3)"></span>Previous period</span></template>
+            <span data-tip="The dates you picked at the top of the page."><span class="eng-key" style="background: var(--s1)"></span>This period</span>
+            <template x-if="earlier.length"><span data-tip="The period of the same length just before, drawn as a dashed line so you can see growth or decline."><span class="eng-key" style="background: var(--ink-3)"></span>Previous period</span></template>
         </div>
     </div>
 

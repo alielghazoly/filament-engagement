@@ -15,6 +15,7 @@ use Uniparticle\FilamentEngagement\Reports\ReportQuery;
  * Optional methods a report may add:
  *  - `title(): string`          the name of its tab
  *  - `lowerIsBetter(): array`   figures where a fall is good news (cancelled, declined ...); they are coloured accordingly
+ *  - `explanations(): array`    short texts shown on hover: "key" or "section.key" => text, for cards, chips, headings and table columns
  *  - `snapshots(): array`       sections or figures that describe "now" rather than the period; they are not compared
  */
 class BusinessReports extends EngagementPage
@@ -32,6 +33,19 @@ class BusinessReports extends EngagementPage
     protected static string $view = 'engagement::pages.business';
 
     private const PERIODS = ['7d' => 'Last 7 days', '30d' => 'Last 30 days', '90d' => 'Last 90 days', 'custom' => 'Custom'];
+
+    /** What the controls at the top of the page mean. */
+    private const PAGE_HINTS = [
+        'period.7d'      => 'Shows the last 7 days, today included.',
+        'period.30d'     => 'Shows the last 30 days, today included.',
+        'period.90d'     => 'Shows the last 90 days, today included.',
+        'period.custom'  => 'Pick your own first and last day.',
+        'interval.day'   => 'Each point on the charts is one day.',
+        'interval.week'  => 'Each point on the charts is one week (weeks start on Monday).',
+        'interval.month' => 'Each point on the charts is one month.',
+        'community'      => 'Only records of the chosen community. A resident with units in two communities is counted in both.',
+        'compare'        => 'Turns on or off the comparison of every number with the period of the same length just before.',
+    ];
 
     #[Url]
     public string $report = '';
@@ -118,12 +132,27 @@ class BusinessReports extends EngagementPage
             'data'         => $data,
             'previous'     => $previous,
             'lowerIsBetter' => $instance !== null && method_exists($instance, 'lowerIsBetter') ? (array) $instance->lowerIsBetter() : [],
+            'hints'        => $instance !== null && method_exists($instance, 'explanations') ? (array) $instance->explanations() : [],
+            'pageHints'    => self::PAGE_HINTS,
+            'reportHints'  => $this->reportHints(),
             'snapshots'    => $instance !== null && method_exists($instance, 'snapshots') ? (array) $instance->snapshots() : [],
             'error'        => $error,
             'range'        => [$from->toDateString(), $to->toDateString()],
             'earlier'      => $previous === null ? null : [$earlierFrom->toDateString(), $earlierTo->toDateString()],
             'maxDays'      => (int) config('engagement.reports.max_days'),
         ];
+    }
+
+    /** @return array<string, string> report name => its one-line description */
+    private function reportHints(): array
+    {
+        $hints = [];
+
+        foreach (array_keys((array) config('engagement.business')) as $name) {
+            $hints[$name] = (string) $this->instance((string) $name)?->description();
+        }
+
+        return $hints;
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */

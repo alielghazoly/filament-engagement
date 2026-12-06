@@ -79,4 +79,11 @@
     .eng-details { margin-top: .75rem; color: var(--ink-2); font-size: .8rem; }
     .eng-details summary { cursor: pointer; }
     .eng-details pre { background: var(--surface-2); border-radius: .5rem; padding: .75rem; margin-top: .5rem; overflow-x: auto; white-space: pre-wrap; }
+
+    [x-cloak] { display: none !important; }
+    .eng-tooltip { position: fixed; z-index: 70; max-width: 19rem; background: var(--ink); color: var(--surface); padding: .5rem .7rem; border-radius: .5rem; font-size: .75rem; line-height: 1.45; font-weight: 400; pointer-events: none; box-shadow: 0 6px 20px rgb(0 0 0 / .25); text-align: start; white-space: normal; }
+    .eng-info { display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; margin-inline-start: .35rem; border: 1px solid var(--ink-3); border-radius: 999px; color: var(--ink-3); font-size: .65rem; font-weight: 600; font-style: normal; line-height: 1; cursor: help; vertical-align: middle; }
+    .eng-info:hover, .eng-info:focus { color: var(--ink); border-color: var(--ink); outline: none; }
+    [data-tip]:not(.eng-info) { cursor: help; }
+    .eng-segment button[data-tip], .eng-table th[data-tip] { cursor: pointer; }
 </style>

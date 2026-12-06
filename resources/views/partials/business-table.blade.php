@@ -1,5 +1,7 @@
 @php
     use Uniparticle\FilamentEngagement\Reports\BusinessView as V;
+    $hints = $hints ?? [];
+    $path = $path ?? '';
     $columns = array_keys($rows[0]);
     $numeric = array_values(array_filter($columns, fn ($c) => is_int($rows[0][$c] ?? null) || is_float($rows[0][$c] ?? null)));
     // the first number column gets a share bar, like the ranked lists on Usage Analytics
@@ -26,6 +28,7 @@
             <tr>
                 @foreach ($columns as $i => $column)
                     <th class="{{ in_array($column, $numeric, true) ? 'num' : '' }}" style="cursor:pointer" x-on:click="sort({{ $i }})"
+                        data-tip="{{ trim((V::hint($hints, $path, $column) ?? '') . ' Click to sort.') }}"
                         :aria-sort="col === {{ $i }} ? (dir > 0 ? 'ascending' : 'descending') : 'none'">
                         {{ V::label($column) }}<span x-show="col === {{ $i }}" x-text="dir > 0 ? ' ▲' : ' ▼'"></span>
                     </th>

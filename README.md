@@ -138,8 +138,11 @@ per report. It works like Usage Analytics and needs no code from you; it draws w
 - readable labels ("points_earned" becomes "Points earned") and a notice when nothing was recorded yet.
 
 A report class can add these optional methods: `title(): string` (the tab name), `lowerIsBetter(): array` (figures where
-a fall is good news, such as `cancelled`; they are coloured accordingly) and `snapshots(): array` (sections or figures
-that describe "now" rather than the period, so they are not compared). The page uses the same access as the other pages
+a fall is good news, such as `cancelled`; they are coloured accordingly), `snapshots(): array` (sections or figures
+that describe "now" rather than the period, so they are not compared) and `explanations(): array` (a short text for
+each label, shown on hover: an ⓘ icon beside cards and section headings, and a tooltip on chart chips and table
+headings). Keys are the figure name (`known`) or a path (`gate.sent`); a longer path wins, so one entry can cover a card
+and its chart chip. The page uses the same access as the other pages
 (`EngagementPlugin::authorize()`).
 
 ## Segments and push campaigns

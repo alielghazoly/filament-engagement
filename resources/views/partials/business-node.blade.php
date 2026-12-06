@@ -4,6 +4,8 @@
     $previous = $previous ?? null;
     $lowerIsBetter = $lowerIsBetter ?? [];
     $snapshots = $snapshots ?? [];
+    $hints = $hints ?? [];
+    $path = $path ?? '';
 @endphp
 
 @if ($kind === 'sections')
@@ -13,7 +15,7 @@
     @endphp
 
     @if ($stats !== [])
-        @include('engagement::partials.business-node', ['data' => $stats, 'previous' => is_array($previous) ? array_intersect_key($previous, $stats) : null, 'lowerIsBetter' => $lowerIsBetter, 'snapshots' => $snapshots, 'title' => $title, 'depth' => $depth])
+        @include('engagement::partials.business-node', ['data' => $stats, 'previous' => is_array($previous) ? array_intersect_key($previous, $stats) : null, 'lowerIsBetter' => $lowerIsBetter, 'snapshots' => $snapshots, 'hints' => $hints, 'path' => $path, 'title' => $title, 'depth' => $depth])
     @endif
 
     @foreach ($nested as $key => $value)
@@ -22,9 +24,12 @@
         @endphp
         <section class="{{ $isNotes ? '' : 'eng-card' }}" style="display:flex;flex-direction:column;gap:.75rem">
             @unless ($isNotes)
-                <h2 class="eng-card-title">{{ V::label($key) }}</h2>
+                @php
+                    $tip = V::hint($hints, $path, $key);
+                @endphp
+                <h2 class="eng-card-title">{{ V::label($key) }}@if ($tip)<i class="eng-info" tabindex="0" data-tip="{{ $tip }}" aria-label="{{ $tip }}">i</i>@endif</h2>
             @endunless
-            @include('engagement::partials.business-node', ['data' => $value, 'previous' => is_array($previous) && ! in_array((string) $key, $snapshots, true) ? ($previous[$key] ?? null) : null, 'lowerIsBetter' => $lowerIsBetter, 'snapshots' => $snapshots, 'title' => $key, 'depth' => $depth + 1])
+            @include('engagement::partials.business-node', ['data' => $value, 'previous' => is_array($previous) && ! in_array((string) $key, $snapshots, true) ? ($previous[$key] ?? null) : null, 'lowerIsBetter' => $lowerIsBetter, 'snapshots' => $snapshots, 'hints' => $hints, 'path' => trim($path . '.' . $key, '.'), 'title' => $key, 'depth' => $depth + 1])
         </section>
     @endforeach
 
@@ -36,7 +41,10 @@
                 $hasPrevious = is_array($previous) && array_key_exists($key, $previous) && ! in_array((string) $key, $snapshots, true);
             @endphp
             <div class="eng-card">
-                <div class="eng-stat-label">{{ V::label($key) }}</div>
+                @php
+                    $tip = V::hint($hints, $path, $key);
+                @endphp
+                <div class="eng-stat-label">{{ V::label($key) }}@if ($tip)<i class="eng-info" tabindex="0" data-tip="{{ $tip }}" aria-label="{{ $tip }}">i</i>@endif</div>
                 <div class="eng-stat-value">{{ V::format($key, $value) }}</div>
                 @if ($hasPrevious)
                     @if ($change === null)
@@ -44,7 +52,7 @@
                     @elseif ($change == 0)
                         <div class="eng-delta">■ No change</div>
                     @else
-                        <div class="eng-delta {{ V::tone($key, $change, $lowerIsBetter) }}">
+                        <div class="eng-delta {{ V::tone($key, $change, $lowerIsBetter) }}" data-tip="Change against the period of the same length just before the one shown. Compared dates are written at the top of the page.">
                             {{ $change > 0 ? '▲' : ($change < 0 ? '▼' : '■') }}
                             {{ number_format(abs($change), 1) }}% vs previous period
                         </div>
@@ -62,10 +70,10 @@
     </div>
 
 @elseif ($kind === 'timeline')
-    @include('engagement::partials.business-chart', ['rows' => $data, 'earlier' => is_array($previous) && V::kind($previous) === 'timeline' ? $previous : []])
+    @include('engagement::partials.business-chart', ['rows' => $data, 'earlier' => is_array($previous) && V::kind($previous) === 'timeline' ? $previous : [], 'hints' => $hints, 'path' => $path])
 
 @elseif ($kind === 'table')
-    @include('engagement::partials.business-table', ['rows' => $data])
+    @include('engagement::partials.business-table', ['rows' => $data, 'hints' => $hints, 'path' => $path])
 
 @else
     <div class="eng-empty">No data for this period.</div>
