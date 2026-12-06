@@ -11,6 +11,7 @@ use Uniparticle\FilamentEngagement\Filament\Pages\CallLog;
 use Uniparticle\FilamentEngagement\Filament\Pages\CallsDashboard;
 use Uniparticle\FilamentEngagement\Filament\Pages\AskAnalytics;
 use Uniparticle\FilamentEngagement\Filament\Pages\Audiences;
+use Uniparticle\FilamentEngagement\Filament\Pages\BusinessReports;
 use Uniparticle\FilamentEngagement\Filament\Pages\Campaigns;
 use Uniparticle\FilamentEngagement\Filament\Pages\Segments;
 use Uniparticle\FilamentEngagement\Filament\Pages\UsageDashboard;
@@ -75,6 +76,7 @@ class EngagementPlugin implements Plugin
             config('engagement.segments.rules') ? Segments::class : null,
             config('engagement.push.channel') ? Campaigns::class : null,
             config('engagement.ai.enabled') ? AskAnalytics::class : null,
+            config('engagement.business') ? BusinessReports::class : null,
             // the log of every API call, when switched on
             config('engagement.usage.enabled') ? CallsDashboard::class : null,
             config('engagement.usage.enabled') ? CallLog::class : null,

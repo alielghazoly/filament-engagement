@@ -126,6 +126,14 @@ Register one class per report; each implements `Contracts\BusinessReport`:
 The package validates `from`, `to`, `community`, `unit` and the parameters the report declares; the class applies
 them in `build()`. Return `true` from `personal()` for figures that identify people, to require `users` access.
 
+**In the admin panel.** When `business` is not empty, a **Business Reports** page appears under Engagement, with one tab
+per report, a period filter (7, 30 or 90 days), a daily/weekly/monthly switch for reports that have an `interval`, and a
+community filter when `users.directory` is set. It draws whatever `build()` returns, so it needs no code from you:
+name => number pairs become cards, lists of rows become tables, and rows with a `period` also get a bar chart.
+Keys are shown as readable labels ("points_earned" becomes "Points earned"). To name a tab yourself, add
+`public function title(): string` to the report class. The page uses the same access as the other pages
+(`EngagementPlugin::authorize()`).
+
 ## Segments and push campaigns
 
 Saved audiences (`segments.rules`, each implementing `Contracts\SegmentRule`), targeted pushes through your
