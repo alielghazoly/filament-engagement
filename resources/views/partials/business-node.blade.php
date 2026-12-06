@@ -1,6 +1,9 @@
 @php
     use Uniparticle\FilamentEngagement\Reports\BusinessView as V;
     $kind = V::kind($data);
+    $previous = $previous ?? null;
+    $lowerIsBetter = $lowerIsBetter ?? [];
+    $snapshots = $snapshots ?? [];
 @endphp
 
 @if ($kind === 'sections')
@@ -10,7 +13,7 @@
     @endphp
 
     @if ($stats !== [])
-        @include('engagement::partials.business-node', ['data' => $stats, 'title' => $title, 'depth' => $depth])
+        @include('engagement::partials.business-node', ['data' => $stats, 'previous' => is_array($previous) ? array_intersect_key($previous, $stats) : null, 'lowerIsBetter' => $lowerIsBetter, 'snapshots' => $snapshots, 'title' => $title, 'depth' => $depth])
     @endif
 
     @foreach ($nested as $key => $value)
@@ -19,18 +22,34 @@
         @endphp
         <section class="{{ $isNotes ? '' : 'eng-card' }}" style="display:flex;flex-direction:column;gap:.75rem">
             @unless ($isNotes)
-                <span class="eng-card-title">{{ V::label($key) }}</span>
+                <h2 class="eng-card-title">{{ V::label($key) }}</h2>
             @endunless
-            @include('engagement::partials.business-node', ['data' => $value, 'title' => $key, 'depth' => $depth + 1])
+            @include('engagement::partials.business-node', ['data' => $value, 'previous' => is_array($previous) && ! in_array((string) $key, $snapshots, true) ? ($previous[$key] ?? null) : null, 'lowerIsBetter' => $lowerIsBetter, 'snapshots' => $snapshots, 'title' => $key, 'depth' => $depth + 1])
         </section>
     @endforeach
 
 @elseif ($kind === 'stats')
     <div class="eng-stats">
         @foreach ($data as $key => $value)
+            @php
+                $change = is_array($previous) ? V::change($value, $previous[$key] ?? null) : null;
+                $hasPrevious = is_array($previous) && array_key_exists($key, $previous) && ! in_array((string) $key, $snapshots, true);
+            @endphp
             <div class="eng-card">
                 <div class="eng-stat-label">{{ V::label($key) }}</div>
                 <div class="eng-stat-value">{{ V::format($key, $value) }}</div>
+                @if ($hasPrevious)
+                    @if ($change === null)
+                        <div class="eng-delta">{{ is_numeric($value) && is_numeric($previous[$key] ?? null) && (float) $value == (float) $previous[$key] ? '■ No change' : 'No earlier data' }}</div>
+                    @elseif ($change == 0)
+                        <div class="eng-delta">■ No change</div>
+                    @else
+                        <div class="eng-delta {{ V::tone($key, $change, $lowerIsBetter) }}">
+                            {{ $change > 0 ? '▲' : ($change < 0 ? '▼' : '■') }}
+                            {{ number_format(abs($change), 1) }}% vs previous period
+                        </div>
+                    @endif
+                @endif
             </div>
         @endforeach
     </div>
@@ -43,56 +62,10 @@
     </div>
 
 @elseif ($kind === 'timeline')
-    @php
-        $series = V::series($data);
-        $peak = $series ? max(1, ...array_map(fn ($row) => (float) $row[$series], $data)) : 1;
-        $columns = V::series_all($data);
-    @endphp
-
-    @if ($series)
-        <div>
-            <span class="eng-muted">{{ V::label($series) }} over the selected period</span>
-            <div style="display:flex;align-items:flex-end;gap:2px;height:120px;margin-top:.4rem;direction:ltr">
-                @foreach ($data as $row)
-                    <div title="{{ $row['period'] }}: {{ V::format($series, $row[$series]) }}"
-                         style="flex:1;min-width:2px;background:var(--s1);border-radius:3px 3px 0 0;height:{{ max(2, round($row[$series] / $peak * 100)) }}%;opacity:{{ $row[$series] > 0 ? 1 : .25 }}"></div>
-                @endforeach
-            </div>
-        </div>
-    @endif
-
-    <details>
-        <summary class="eng-muted" style="cursor:pointer">Show the table</summary>
-        <div class="eng-scroll">
-            <table class="eng-table">
-                <thead><tr><th>Period</th>@foreach ($columns as $column)<th class="num">{{ V::label($column) }}</th>@endforeach</tr></thead>
-                <tbody>
-                    @foreach ($data as $row)
-                        <tr><td>{{ $row['period'] }}</td>@foreach ($columns as $column)<td class="num">{{ V::format($column, $row[$column] ?? null) }}</td>@endforeach</tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </details>
+    @include('engagement::partials.business-chart', ['rows' => $data, 'earlier' => is_array($previous) && V::kind($previous) === 'timeline' ? $previous : []])
 
 @elseif ($kind === 'table')
-    @php
-        $columns = array_keys($data[0]);
-    @endphp
-    <div class="eng-scroll">
-        <table class="eng-table">
-            <thead><tr>@foreach ($columns as $column)<th>{{ V::label($column) }}</th>@endforeach</tr></thead>
-            <tbody>
-                @foreach ($data as $row)
-                    <tr>
-                        @foreach ($columns as $column)
-                            <td class="{{ is_int($row[$column] ?? null) || is_float($row[$column] ?? null) ? 'num' : '' }}">{{ V::format($column, $row[$column] ?? null) }}</td>
-                        @endforeach
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+    @include('engagement::partials.business-table', ['rows' => $data])
 
 @else
     <div class="eng-empty">No data for this period.</div>

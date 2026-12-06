@@ -19,6 +19,16 @@
                 @endforeach
             </div>
 
+            @if ($period === 'custom')
+                <div class="eng-segment" role="group" aria-label="Custom dates" style="align-items:center;padding:3px .5rem;gap:.4rem">
+                    <input type="date" wire:model.live.debounce.600ms="from" value="{{ $range[0] }}" max="{{ $range[1] }}" aria-label="From"
+                           style="background:transparent;font-size:.8rem;color:var(--ink)">
+                    <span class="eng-muted">to</span>
+                    <input type="date" wire:model.live.debounce.600ms="to" value="{{ $range[1] }}" aria-label="To"
+                           style="background:transparent;font-size:.8rem;color:var(--ink)">
+                </div>
+            @endif
+
             @if ($intervals !== [])
                 <div class="eng-segment" role="group" aria-label="Group by">
                     @foreach ($intervals as $value => $label)
@@ -38,13 +48,21 @@
                 </div>
             @endif
 
+            <div class="eng-segment" role="group" aria-label="Comparison">
+                <button type="button" wire:click="$toggle('compare')" aria-pressed="{{ $compare ? 'true' : 'false' }}">Compare with previous period</button>
+            </div>
+
             <x-filament::button color="gray" size="sm" icon="heroicon-m-arrow-path" wire:click="$refresh">Refresh</x-filament::button>
             <x-filament::loading-indicator class="h-5 w-5" wire:loading />
         </div>
 
         <div class="eng" wire:loading.class="opacity-60">
             @if ($description)
-                <p class="eng-muted">{{ $description }}</p>
+                <p class="eng-muted">
+                    {{ $description }}
+                    <br>Showing {{ $range[0] }} to {{ $range[1] }}@if ($earlier), compared with {{ $earlier[0] }} to {{ $earlier[1] }}@endif.
+                    @if ($period === 'custom') Up to {{ $maxDays }} days. @endif
+                </p>
             @endif
 
             @if ($error)
@@ -52,7 +70,13 @@
             @elseif ($data === null)
                 <div class="eng-card eng-notice">No business reports are registered. Add them under <code>business</code> in <code>config/engagement.php</code>.</div>
             @else
-                @include('engagement::partials.business-node', ['data' => $data, 'title' => null, 'depth' => 0])
+                @unless (\Uniparticle\FilamentEngagement\Reports\BusinessView::hasActivity($data))
+                    <div class="eng-card eng-notice">
+                        <strong>No activity yet.</strong> Nothing was recorded for this selection. Figures appear here as soon as the records exist.
+                    </div>
+                @endunless
+
+                @include('engagement::partials.business-node', ['data' => $data, 'previous' => $previous, 'lowerIsBetter' => $lowerIsBetter, 'snapshots' => $snapshots, 'title' => null, 'depth' => 0])
             @endif
         </div>
     </div>

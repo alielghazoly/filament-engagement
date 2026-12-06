@@ -11,7 +11,11 @@ use Uniparticle\FilamentEngagement\Reports\ReportQuery;
 
 /**
  * Every report registered under "business" in the config, shown in the admin panel.
- * A report may add `public function title(): string` to name its tab.
+ *
+ * Optional methods a report may add:
+ *  - `title(): string`          the name of its tab
+ *  - `lowerIsBetter(): array`   figures where a fall is good news (cancelled, declined ...); they are coloured accordingly
+ *  - `snapshots(): array`       sections or figures that describe "now" rather than the period; they are not compared
  */
 class BusinessReports extends EngagementPage
 {
@@ -27,7 +31,7 @@ class BusinessReports extends EngagementPage
 
     protected static string $view = 'engagement::pages.business';
 
-    private const PERIODS = ['7d' => 'Last 7 days', '30d' => 'Last 30 days', '90d' => 'Last 90 days'];
+    private const PERIODS = ['7d' => 'Last 7 days', '30d' => 'Last 30 days', '90d' => 'Last 90 days', 'custom' => 'Custom'];
 
     #[Url]
     public string $report = '';
@@ -36,10 +40,19 @@ class BusinessReports extends EngagementPage
     public string $period = '30d';
 
     #[Url]
+    public string $from = '';
+
+    #[Url]
+    public string $to = '';
+
+    #[Url]
     public string $interval = 'day';
 
     #[Url]
     public string $community = 'all';
+
+    #[Url]
+    public bool $compare = true;
 
     /** @return array<string, string> report name => title */
     public function tabs(): array
@@ -67,12 +80,23 @@ class BusinessReports extends EngagementPage
         $problem = ReportQuery::directoryProblem();
         $communities = $problem === null ? ReportQuery::directory()->communities() : [];
 
+        [$from, $to] = $this->range();
+        $days = $from->diffInDays($to) + 1;
+        $earlierTo = $from->subDay();
+        $earlierFrom = $earlierTo->subDays($days - 1);
+
         $data = null;
+        $previous = null;
         $error = null;
 
         if ($instance !== null) {
             try {
-                $data = $this->build($instance, $parameters);
+                $data = $this->build($instance, $parameters, $from, $to);
+
+                if ($this->compare && ! isset($data['__errors'])) {
+                    $earlier = $this->build($instance, $parameters, $earlierFrom, $earlierTo);
+                    $previous = isset($earlier['__errors']) ? null : $earlier;
+                }
             } catch (Throwable $e) {
                 report($e);
                 $error = 'This report could not be built: ' . $e->getMessage();
@@ -85,24 +109,48 @@ class BusinessReports extends EngagementPage
         }
 
         return [
-            'tabs'        => $tabs,
-            'current'     => $name,
-            'description' => $instance?->description(),
-            'periods'     => self::PERIODS,
-            'intervals'   => isset($parameters['interval']) ? ['day' => 'Daily', 'week' => 'Weekly', 'month' => 'Monthly'] : [],
-            'communities' => $communities,
-            'data'        => $data,
-            'error'       => $error,
+            'tabs'         => $tabs,
+            'current'      => $name,
+            'description'  => $instance?->description(),
+            'periods'      => self::PERIODS,
+            'intervals'    => isset($parameters['interval']) ? ['day' => 'Daily', 'week' => 'Weekly', 'month' => 'Monthly'] : [],
+            'communities'  => $communities,
+            'data'         => $data,
+            'previous'     => $previous,
+            'lowerIsBetter' => $instance !== null && method_exists($instance, 'lowerIsBetter') ? (array) $instance->lowerIsBetter() : [],
+            'snapshots'    => $instance !== null && method_exists($instance, 'snapshots') ? (array) $instance->snapshots() : [],
+            'error'        => $error,
+            'range'        => [$from->toDateString(), $to->toDateString()],
+            'earlier'      => $previous === null ? null : [$earlierFrom->toDateString(), $earlierTo->toDateString()],
+            'maxDays'      => (int) config('engagement.reports.max_days'),
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function build(BusinessReport $report, array $parameters): array
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
+    private function range(): array
     {
-        $days = (int) rtrim(array_key_exists($this->period, self::PERIODS) ? $this->period : '30d', 'd');
-        $to = CarbonImmutable::today();
+        $today = CarbonImmutable::today();
 
-        $input = ['from' => $to->subDays($days - 1)->toDateString(), 'to' => $to->toDateString()];
+        if ($this->period === 'custom') {
+            try {
+                $to = $this->to !== '' ? CarbonImmutable::parse($this->to)->startOfDay() : $today;
+                $from = $this->from !== '' ? CarbonImmutable::parse($this->from)->startOfDay() : $to->subDays(29);
+            } catch (Throwable) {
+                return [$today->subDays(29), $today];
+            }
+
+            return $from->gt($to) ? [$to, $to] : [$from, $to];
+        }
+
+        $days = (int) rtrim(array_key_exists($this->period, self::PERIODS) ? $this->period : '30d', 'd');
+
+        return [$today->subDays($days - 1), $today];
+    }
+
+    /** @return array<string, mixed> */
+    private function build(BusinessReport $report, array $parameters, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $input = ['from' => $from->toDateString(), 'to' => $to->toDateString()];
 
         if ($this->community !== 'all' && ctype_digit($this->community) && ReportQuery::directoryProblem() === null) {
             $input['community'] = $this->community;

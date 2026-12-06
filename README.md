@@ -127,11 +127,19 @@ The package validates `from`, `to`, `community`, `unit` and the parameters the r
 them in `build()`. Return `true` from `personal()` for figures that identify people, to require `users` access.
 
 **In the admin panel.** When `business` is not empty, a **Business Reports** page appears under Engagement, with one tab
-per report, a period filter (7, 30 or 90 days), a daily/weekly/monthly switch for reports that have an `interval`, and a
-community filter when `users.directory` is set. It draws whatever `build()` returns, so it needs no code from you:
-name => number pairs become cards, lists of rows become tables, and rows with a `period` also get a bar chart.
-Keys are shown as readable labels ("points_earned" becomes "Points earned"). To name a tab yourself, add
-`public function title(): string` to the report class. The page uses the same access as the other pages
+per report. It works like Usage Analytics and needs no code from you; it draws whatever `build()` returns:
+
+- period: last 7, 30 or 90 days, or a custom range (up to `reports.max_days`);
+- a daily/weekly/monthly switch for reports that have an `interval`, and a community filter when `users.directory` is set;
+- **comparison with the previous period** on every figure (▲/▼ with the percent change), switched on or off in one click;
+- interactive charts for timelines: pick the figure to chart, hover for a crosshair and tooltip, with the previous period
+  drawn as a dashed line;
+- tables you can sort by clicking a heading, with a share bar on the first number column, and "Show as table" under charts;
+- readable labels ("points_earned" becomes "Points earned") and a notice when nothing was recorded yet.
+
+A report class can add these optional methods: `title(): string` (the tab name), `lowerIsBetter(): array` (figures where
+a fall is good news, such as `cancelled`; they are coloured accordingly) and `snapshots(): array` (sections or figures
+that describe "now" rather than the period, so they are not compared). The page uses the same access as the other pages
 (`EngagementPlugin::authorize()`).
 
 ## Segments and push campaigns

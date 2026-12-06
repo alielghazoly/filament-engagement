@@ -83,4 +83,42 @@ class BusinessView
             fn ($key) => $key !== 'period' && (is_int($rows[0][$key]) || is_float($rows[0][$key])),
         ));
     }
+
+    /** Percent change from the earlier value to the current one, or null when there is nothing to compare. */
+    public static function change(mixed $current, mixed $previous): ?float
+    {
+        if (! is_numeric($current) || ! is_numeric($previous) || (float) $previous == 0.0) {
+            return null;
+        }
+
+        return round(((float) $current - (float) $previous) / abs((float) $previous) * 100, 1);
+    }
+
+    /** "up-good", "up-bad" or "" (no colour), for a change in a figure where lower can be better. */
+    public static function tone(string|int $key, ?float $change, array $lowerIsBetter): string
+    {
+        if ($change === null || $change == 0.0 || $lowerIsBetter === []) {
+            return '';
+        }
+
+        $good = ($change > 0) !== in_array((string) $key, $lowerIsBetter, true);
+
+        return $good ? 'up-good' : 'up-bad';
+    }
+
+    /** True when at least one figure in the report is above zero. */
+    public static function hasActivity(mixed $data): bool
+    {
+        if (is_array($data)) {
+            foreach ($data as $value) {
+                if (self::hasActivity($value)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return is_numeric($data) && (float) $data != 0.0;
+    }
 }
